@@ -1,3 +1,4 @@
+import suggest from './suggest.js'
 import online from './online.js'
 import 'dotenv/config'
 import express from 'express'
@@ -13,6 +14,7 @@ import files from './files.js'
 
 const app = express()
 online(app)
+suggest(app)
 app.use(cors({ origin: 'http://localhost:5173' }))
 app.use(express.json())
 
@@ -29,6 +31,7 @@ app.use('/api/files', files)
 
 const PORT = process.env.PORT || 4000
 app.listen(process.env.PORT || PORT, () => console.log(`BRIEF-READY API running on http://localhost:${PORT}`))
+
 
 
 
