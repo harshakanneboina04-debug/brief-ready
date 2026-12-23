@@ -1,3 +1,4 @@
+import BriefExport from '../components/BriefExport'
 import { useState } from 'react'
 import Workspace from '../components/Workspace'
 import { useProjects } from '../context/ProjectContext'
@@ -33,7 +34,7 @@ function Team({ project }) {
       {hub.note && <p className="text-amber-600">{hub.note}</p>}
       {tab === 'Overview' && <Overview project={project} hub={hub} />}
       {tab === 'Tasks' && <Tasks hub={hub} />}
-      {tab === 'Brief' && <Workspace key={project.id} project={project} />}
+      {tab === 'Brief' && <><BriefExport project={project} /><Workspace key={project.id} project={project} /></>}
       {tab === 'Team' && <div className={card}>
         <Select value={role} options={roles} onChange={setRole} />
         <AddBox placeholder="Member name" onAdd={(name) => save({ members: [...data.members, { id: uid(), name, role }] }, 'Added member ' + name)} />
@@ -82,3 +83,4 @@ export default function Shared() {
   const { active } = useProjects()
   return active ? <Team key={active.id} project={active} /> : <p>Select or create a project first.</p>
 }
+
