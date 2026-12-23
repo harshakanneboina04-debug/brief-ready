@@ -1,9 +1,11 @@
+import BriefExport from '../components/BriefExport'
+import { useProjects as useActive } from '../context/ProjectContext'
 import Workspace from '../components/Workspace'
 import Deliverables from './Deliverables'
 import Samples from './Samples'
 import { useProjects } from '../context/ProjectContext'
 
-export default function Brief() {
+function Brief() {
   const { active } = useProjects()
   if (!active) return <p>Select or create a project on the Projects page first.</p>
   const refresh = () => setTimeout(() => window.dispatchEvent(new Event('brief-changed')), 600)
@@ -19,4 +21,10 @@ export default function Brief() {
       </div>
     </div>
   )
+}
+
+
+export default function BriefPage(props) {
+  const { active } = useActive()
+  return <div className="space-y-4">{active && <BriefExport key={active.id} project={active} />}<Brief {...props} /></div>
 }
