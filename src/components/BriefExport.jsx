@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 
 export default function BriefExport({ project }) {
-  const [text, setText] = useState('')
+  const key = 'brief-edit-' + project.id
+  const [live, setLive] = useState('')
+  const [edit, setEdit] = useState(() => { try { return localStorage.getItem(key) } catch { return null } })
   const [note, setNote] = useState('')
+  const text = edit ?? live
 
   useEffect(() => {
     let active = true
@@ -25,7 +28,7 @@ export default function BriefExport({ project }) {
         }
         lines.push('', 'DELIVERABLES', ...(items.length ? items.map((i) => `- [${i.done ? 'x' : ' '}] ${nameOf(i)}`) : ['- None']))
         lines.push('', 'TASKS', ...(tasks.length ? tasks.map((t) => `- ${t.title} (${t.status || 'To do'})`) : ['- None']))
-        if (active) setText(lines.join('\n'))
+        if (active) setLive(lines.join('\n'))
       } catch {
         if (active) setNote('Could not load the latest brief.')
       }
@@ -34,6 +37,19 @@ export default function BriefExport({ project }) {
     const timer = setInterval(load, 3000)
     return () => { active = false; clearInterval(timer) }
   }, [project.id, project.name, project.description])
+
+  const change = (value) => {
+    setEdit(value)
+    setNote('Edit saved')
+    try { localStorage.setItem(key, value) } catch { setNote('Could not save the edit.') }
+  }
+
+  const reset = () => {
+    if (!window.confirm('Discard your edits and show the latest brief?')) return
+    setEdit(null)
+    setNote('')
+    try { localStorage.removeItem(key) } catch {}
+  }
 
   const copy = async () => {
     try {
@@ -58,9 +74,11 @@ export default function BriefExport({ project }) {
       <div className="flex flex-wrap items-center gap-2">
         <button className={btn} disabled={!text} onClick={copy}>Copy brief</button>
         <button className={btn} disabled={!text} onClick={download}>Download brief</button>
+        {edit !== null && <button className={btn} onClick={reset}>Reset to latest</button>}
         <span className="text-sm">{note}</span>
       </div>
-      <pre className="whitespace-pre-wrap text-sm">{text || 'Loading brief...'}</pre>
+      {edit !== null && <p className="text-sm text-amber-600">Showing your edited version. New answers appear after Reset.</p>}
+      <textarea className="w-full rounded-xl border border-slate-300 p-3 text-sm" rows={18} value={text} placeholder="Loading brief..." onChange={(e) => change(e.target.value)} />
     </div>
   )
 }
