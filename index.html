@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>brief-ready</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet"><link rel="icon" type="image/svg+xml" href="/logo.svg"></head>
+  <body>
+    <div id="splash">
+      <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#176BFF"/><stop offset="1" stop-color="#0B3FB0"/></linearGradient></defs><path fill="url(#lg)" d="M24 14h72a16 16 0 0 1 16 16v44a16 16 0 0 1-16 16H58l-28 22V90h-6A16 16 0 0 1 8 74V30a16 16 0 0 1 16-16z"/><path d="M28 38h42M28 54h20" stroke="#F5F7FF" stroke-width="8" stroke-linecap="round"/><path id="tick" d="M52 64l12 12 28-30" fill="none" stroke="#00E5FF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h1>BRIEF-READY</h1>
+      <p>Welcome! Turn unclear ideas into clear project plans.</p>
+    </div>
+    <style>
+      #splash { position: fixed; inset: 0; z-index: 999; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px; background: #080B14; color: #f4fbff; font-family: sans-serif; animation: leave .6s ease 2.6s forwards; }
+      #splash svg { animation: pop .7s cubic-bezier(.2,1.5,.4,1) both; }
+      #tick { stroke-dasharray: 60; stroke-dashoffset: 60; animation: draw .6s ease .7s forwards; }
+      #splash h1 { margin: 16px 0 4px; animation: rise .6s ease 1s both; }
+      #splash p { margin: 0; color: #bdf4ff; animation: rise .6s ease 1.4s both; }
+      @keyframes pop { from { transform: scale(0) rotate(-20deg); opacity: 0; } }
+      @keyframes draw { to { stroke-dashoffset: 0; } }
+      @keyframes rise { from { transform: translateY(20px); opacity: 0; } }
+      @keyframes leave { to { opacity: 0; visibility: hidden; } }
+    </style>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+
+
+
+
+
+

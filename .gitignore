@@ -1,0 +1,8 @@
+node_modules/
+dist/
+backup/
+.env
+.env.*
+*.db*
+*.sqlite*
+server/devices/
