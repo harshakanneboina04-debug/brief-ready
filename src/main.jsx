@@ -9,9 +9,7 @@ import { ProjectProvider } from './context/ProjectContext'
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <ProjectProvider>
-        <AuthGate><App /></AuthGate>
-      </ProjectProvider>
+      <AuthGate><ProjectProvider><App /></ProjectProvider></AuthGate>
     </BrowserRouter>
   </StrictMode>,
 )

@@ -1,3 +1,4 @@
+import auth from './auth.js'
 import suggest from './suggest.js'
 import online from './online.js'
 import 'dotenv/config'
@@ -14,6 +15,7 @@ import files from './files.js'
 
 const app = express()
 online(app)
+app.use('/api', auth)
 suggest(app)
 app.use(cors({ origin: 'http://localhost:5173' }))
 app.use(express.json())

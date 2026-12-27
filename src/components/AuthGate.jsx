@@ -3,6 +3,15 @@ import { createClient } from '@supabase/supabase-js'
 
 export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KEY)
 
+const plainFetch = window.fetch.bind(window)
+window.fetch = async (url, options = {}) => {
+  if (typeof url !== 'string' || !url.startsWith('/api/')) return plainFetch(url, options)
+  const { data } = await supabase.auth.getSession()
+  const headers = new Headers(options.headers)
+  if (data.session) headers.set('Authorization', 'Bearer ' + data.session.access_token)
+  return plainFetch(url, { ...options, headers })
+}
+
 const input = 'w-full rounded-xl border border-slate-300 bg-white px-3 py-2'
 
 export default function AuthGate({ children }) {
