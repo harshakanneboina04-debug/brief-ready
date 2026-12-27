@@ -11,23 +11,36 @@ export const ask = (label, old = '') => window.prompt(label, old)?.trim()
 
 export function useHub(project) {
   const key = 'shared-' + project.id
-  const [data, setData] = useState(() => {
-    const empty = { members: [], comments: [], files: [], feed: [], notes: [], bugs: [], refs: [], steps: {}, tech: null, seen: 0 }
-    try { return { ...empty, ...JSON.parse(localStorage.getItem(key)) } } catch { return empty }
-  })
+  const [data, setData] = useState({ members: [], comments: [], files: [], feed: [], notes: [], bugs: [], refs: [], steps: {}, tech: null, seen: 0 })
   const latest = useRef(data)
+  const loaded = useRef(false)
+  const queue = useRef(Promise.resolve())
+  const url = '/api/shared/' + project.id + '/state/hub'
   const [tasks, setTasks] = useState([])
   const [items, setItems] = useState([])
   const [reqs, setReqs] = useState([])
   const [note, setNote] = useState('')
+  useEffect(() => {
+    fetch(url, { cache: 'no-store' })
+      .then((r) => { if (!r.ok) throw new Error(); return r.json() })
+      .then(({ value }) => {
+        if (value) { latest.current = { ...latest.current, ...JSON.parse(value) }; setData(latest.current) }
+        loaded.current = true
+      })
+      .catch(() => setNote('Could not load the workspace. Refresh the page.'))
+  }, [])
   const save = (change, action) => {
+    if (!loaded.current) return setNote('Workspace not loaded yet. Try again.')
     const old = latest.current
     const feed = action ? [{ id: uid(), at: Date.now(), text: action, time: new Date().toLocaleString() }, ...old.feed].slice(0, 30) : old.feed
     const next = { ...old, ...change, feed }
-    try { localStorage.setItem(key, JSON.stringify(next)) } catch { return setNote('Storage is full. Delete a file.') }
     latest.current = next
     setData(next)
     setNote('')
+    queue.current = queue.current
+      .then(() => fetch(url, { method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(next) }))
+      .then((r) => { if (!r.ok) setNote('Could not save. If you added a large file, delete it.') })
+      .catch(() => setNote('Could not save.'))
   }
   const change = async (path = '', method = 'GET', body, action) => {
     try {

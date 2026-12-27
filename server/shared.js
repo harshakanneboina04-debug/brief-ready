@@ -1,26 +1,32 @@
-import { Router } from 'express'
-import db from './db.js'
-
-db.exec(`CREATE TABLE IF NOT EXISTS posts (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  project_id INTEGER NOT NULL,
-  parent_id INTEGER,
-  kind TEXT NOT NULL,
-  text TEXT NOT NULL,
-  created_at TEXT DEFAULT CURRENT_TIMESTAMP
-)`)
+import express, { Router } from 'express'
+import { all, get, run } from './pg.js'
 
 const router = Router()
-const list = (pid) => db.prepare('SELECT * FROM posts WHERE project_id = ? ORDER BY id').all(pid)
+const list = (pid) => all('SELECT * FROM posts WHERE project_id = ? ORDER BY id', pid)
 
-router.get('/:pid', (req, res) => res.json(list(req.params.pid)))
+router.get('/:pid/state/:key', async (req, res) => {
+  const row = await get('SELECT value FROM project_state WHERE project_id = ? AND key = ?', req.params.pid, req.params.key)
+  res.json({ value: row?.value ?? null })
+})
 
-router.post('/:pid', (req, res) => {
+router.put('/:pid/state/:key', express.text({ limit: '6mb' }), async (req, res) => {
+  const value = typeof req.body === 'string' ? req.body : ''
+  await run('INSERT INTO project_state (project_id, key, value) VALUES (?, ?, ?) ON CONFLICT (project_id, key) DO UPDATE SET value = excluded.value', req.params.pid, req.params.key, value)
+  res.json({ ok: true })
+})
+
+router.delete('/:pid/state/:key', async (req, res) => {
+  await run('DELETE FROM project_state WHERE project_id = ? AND key = ?', req.params.pid, req.params.key)
+  res.json({ ok: true })
+})
+
+router.get('/:pid', async (req, res) => res.json(await list(req.params.pid)))
+
+router.post('/:pid', async (req, res) => {
   const { text, kind = 'comment', parentId = null } = req.body ?? {}
   if (!text?.trim()) return res.status(400).json({ error: 'Text is required' })
-  db.prepare('INSERT INTO posts (project_id, parent_id, kind, text) VALUES (?, ?, ?, ?)')
-    .run(req.params.pid, parentId, kind, text.trim())
-  res.status(201).json(list(req.params.pid))
+  await run('INSERT INTO posts (project_id, parent_id, kind, text) VALUES (?, ?, ?, ?)', req.params.pid, parentId, kind, text.trim())
+  res.status(201).json(await list(req.params.pid))
 })
 
 export default router

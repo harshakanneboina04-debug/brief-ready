@@ -1,32 +1,26 @@
 import { Router } from 'express'
-import db from './db.js'
+import { all, get, run } from './pg.js'
 import askGemini from './gemini.js'
 
-db.exec(`CREATE TABLE IF NOT EXISTS deliverables (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  project_id INTEGER NOT NULL, title TEXT NOT NULL,
-  done INTEGER DEFAULT 0, suggested INTEGER DEFAULT 0
-)`)
-try { db.exec('ALTER TABLE deliverables ADD COLUMN suggested INTEGER DEFAULT 0') } catch {}
-
 const router = Router()
-const list = (pid) => db.prepare('SELECT * FROM deliverables WHERE project_id = ? ORDER BY id').all(pid)
-const add = (pid, title, suggested) => db.prepare('INSERT INTO deliverables (project_id, title, suggested) VALUES (?, ?, ?)').run(pid, title, suggested)
+const list = (pid) => all('SELECT * FROM deliverables WHERE project_id = ? ORDER BY id', pid)
+const add = (pid, title, suggested) => run('INSERT INTO deliverables (project_id, title, suggested) VALUES (?, ?, ?)', pid, title, suggested)
 
-router.get('/:pid', (req, res) => res.json(list(req.params.pid)))
+router.get('/:pid', async (req, res) => res.json(await list(req.params.pid)))
 
-router.post('/:pid/generate', (req, res) => {
+router.post('/:pid/generate', async (req, res) => {
   const { pid } = req.params
-  if (!list(pid).length) ['Requirements document', 'Page designs', 'Working build', 'Testing report'].forEach((t) => add(pid, t, 1))
-  res.json(list(pid))
+  if (!(await list(pid)).length) {
+    for (const t of ['Requirements document', 'Page designs', 'Working build', 'Testing report']) await add(pid, t, 1)
+  }
+  res.json(await list(pid))
 })
 
 router.post('/:pid/ai', async (req, res) => {
   const { pid } = req.params
-  const p = db.prepare('SELECT * FROM projects WHERE id = ?').get(pid)
+  const p = await get('SELECT * FROM projects WHERE id = ?', pid)
   if (!p) return res.status(404).json({ error: 'Not found' })
-  let chat = []
-  try { chat = db.prepare("SELECT text FROM messages WHERE project_id = ? AND sender = 'user' ORDER BY id").all(pid) } catch {}
+  const chat = await all("SELECT text FROM messages WHERE project_id = ? AND sender = 'user' ORDER BY id", pid)
   const prompt = `List 6 to 8 short project deliverables as a JSON array of strings.\nProject: ${p.name}\n${p.description}\n${chat.map((m) => m.text).join('\n')}`
   try {
     const response = await askGemini('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent', {
@@ -37,36 +31,36 @@ router.post('/:pid/ai', async (req, res) => {
     const data = await response.json()
     const titles = JSON.parse(data.candidates[0].content.parts[0].text).filter((t) => typeof t === 'string')
     if (!titles.length) throw new Error('Empty list')
-    db.prepare('DELETE FROM deliverables WHERE project_id = ? AND suggested = 1 AND done = 0').run(pid)
-    const have = list(pid).map((d) => d.title.toLowerCase())
-    titles.filter((t) => !have.includes(t.toLowerCase())).forEach((t) => add(pid, t, 1))
-    res.json(list(pid))
+    await run('DELETE FROM deliverables WHERE project_id = ? AND suggested = 1 AND done = 0', pid)
+    const have = (await list(pid)).map((d) => d.title.toLowerCase())
+    for (const t of titles.filter((t) => !have.includes(t.toLowerCase()))) await add(pid, t, 1)
+    res.json(await list(pid))
   } catch (error) {
     console.error('Gemini error:', error.message)
     res.status(502).json({ error: 'AI request failed' })
   }
 })
 
-router.post('/:pid', (req, res) => {
+router.post('/:pid', async (req, res) => {
   const title = String(req.body?.title ?? '').trim()
   if (!title) return res.status(400).json({ error: 'Title is required' })
-  add(req.params.pid, title, 0)
-  res.status(201).json(list(req.params.pid))
+  await add(req.params.pid, title, 0)
+  res.status(201).json(await list(req.params.pid))
 })
 
-router.put('/:pid/:id', (req, res) => {
+router.put('/:pid/:id', async (req, res) => {
   const { pid, id } = req.params
-  const item = db.prepare('SELECT * FROM deliverables WHERE id = ? AND project_id = ?').get(id, pid)
+  const item = await get('SELECT * FROM deliverables WHERE id = ? AND project_id = ?', id, pid)
   if (!item) return res.status(404).json({ error: 'Not found' })
   const next = { ...item, ...req.body }
-  db.prepare('UPDATE deliverables SET title = ?, done = ?, suggested = ? WHERE id = ?')
-    .run(String(next.title).trim() || item.title, Number(next.done), Number(next.suggested), id)
-  res.json(list(pid))
+  await run('UPDATE deliverables SET title = ?, done = ?, suggested = ? WHERE id = ?',
+    String(next.title).trim() || item.title, Number(next.done), Number(next.suggested), id)
+  res.json(await list(pid))
 })
 
-router.delete('/:pid/:id', (req, res) => {
-  db.prepare('DELETE FROM deliverables WHERE id = ? AND project_id = ?').run(req.params.id, req.params.pid)
-  res.json(list(req.params.pid))
+router.delete('/:pid/:id', async (req, res) => {
+  await run('DELETE FROM deliverables WHERE id = ? AND project_id = ?', req.params.id, req.params.pid)
+  res.json(await list(req.params.pid))
 })
 
 export default router
