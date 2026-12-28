@@ -1,3 +1,4 @@
+import BriefVersions from './BriefVersions'
 import { useEffect, useRef, useState } from 'react'
 
 export default function BriefExport({ project }) {
@@ -100,6 +101,7 @@ export default function BriefExport({ project }) {
       </div>
       {edit !== null && <p className="text-sm text-amber-600">Showing your edited version. New answers appear after Reset.</p>}
       <textarea disabled={!ready} className="w-full rounded-xl border border-slate-300 p-3 text-sm" rows={18} value={text} placeholder="Loading brief..." onChange={(e) => change(e.target.value)} />
+      <BriefVersions project={project} text={text} />
     </div>
   )
 }

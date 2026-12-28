@@ -1,3 +1,4 @@
+import versions from './versions.js'
 import auth from './auth.js'
 import access from './access.js'
 import team from './team.js'
@@ -34,6 +35,7 @@ app.use('/api/samples', samples)
 app.use('/api/tasks', tasks)
 app.use('/api/shared', shared)
 app.use('/api/files', files)
+app.use('/api/versions', versions)
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'No route: ' + req.method + ' ' + req.originalUrl }))
 app.use((err, req, res, next) => {

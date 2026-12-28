@@ -10,14 +10,14 @@ export const roleFor = async (pid, uid) => {
 export default async function access(req, res, next) {
   if (!req.user) return next()
   const [area = '', id] = req.path.split('/').filter(Boolean).map((s) => decodeURIComponent(s).toLowerCase())
-  if (!['projects', 'chat', 'requirements', 'deliverables', 'samples', 'tasks', 'shared', 'files', 'team'].includes(area) || !id || (area === 'team' && id === 'join')) return next()
+  if (!['projects', 'chat', 'requirements', 'deliverables', 'samples', 'tasks', 'shared', 'files', 'team', 'versions'].includes(area) || !id || (area === 'team' && id === 'join')) return next()
   if (!/^\d+$/.test(id)) return res.status(400).json({ error: 'Invalid project' })
   const role = await roleFor(id, req.user.id)
   if (!role) return res.status(404).json({ error: 'Not found' })
   req.role = role
   const read = req.method === 'GET'
   const ownerOnly = !read && (area === 'team' || (area === 'projects' && req.method === 'DELETE'))
-  const allowed = read || role === 'Owner' || (!ownerOnly && (role === 'Developer' || (role === 'Client' && ['chat', 'requirements', 'shared'].includes(area))))
+  const allowed = read || role === 'Owner' || (!ownerOnly && (role === 'Developer' || (role === 'Client' && ['chat', 'requirements', 'shared', 'versions'].includes(area))))
   if (!allowed) return res.status(403).json({ error: 'Your role cannot do this' })
   next()
 }
