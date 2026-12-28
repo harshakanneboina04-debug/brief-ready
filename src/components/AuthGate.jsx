@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 
 export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KEY)
@@ -43,7 +43,6 @@ export default function AuthGate({ children }) {
   if (session) return (
     <>
       {children}
-      <button className="fixed bottom-3 right-3 rounded-lg bg-slate-800 px-3 py-1 text-sm text-white" onClick={() => supabase.auth.signOut()}>Sign out</button>
     </>
   )
   return (
