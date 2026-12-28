@@ -2,12 +2,12 @@ import { Router } from 'express'
 import { all, run } from './pg.js'
 import askGemini from './gemini.js'
 
-await run('CREATE TABLE IF NOT EXISTS brief_versions (id bigserial PRIMARY KEY, project_id bigint NOT NULL, number int NOT NULL, body text NOT NULL, created_by text, created_at timestamptz DEFAULT now(), status text NOT NULL DEFAULT \'Pending\', reviewed_by text, reviewed_at timestamptz, comment text, UNIQUE (project_id, number))')
-await run('ALTER TABLE brief_versions ENABLE ROW LEVEL SECURITY')
+await run('CREATE TABLE IF NOT EXISTS brief_approvals (id bigserial PRIMARY KEY, project_id bigint NOT NULL, number int NOT NULL, body text NOT NULL, created_by text, created_at timestamptz DEFAULT now(), status text NOT NULL DEFAULT \'Pending\', reviewed_by text, reviewed_at timestamptz, comment text, UNIQUE (project_id, number))')
+await run('ALTER TABLE brief_approvals ENABLE ROW LEVEL SECURITY')
 
 const router = Router()
 router.use('/:pid', (req, res, next) => (req.role ? next() : res.status(401).json({ error: 'Sign in first' })))
-const list = async (req) => ({ role: req.role, versions: await all('SELECT * FROM brief_versions WHERE project_id = ? ORDER BY number DESC', req.params.pid) })
+const list = async (req) => ({ role: req.role, versions: await all('SELECT * FROM brief_approvals WHERE project_id = ? ORDER BY number DESC', req.params.pid) })
 
 router.get('/:pid', async (req, res) => res.json(await list(req)))
 
@@ -16,7 +16,7 @@ router.post('/:pid', async (req, res) => {
   const body = String(req.body?.body ?? '').trim()
   if (!body) return res.status(400).json({ error: 'The brief is empty' })
   const pid = req.params.pid
-  await run('INSERT INTO brief_versions (project_id, number, body, created_by) VALUES (?, (SELECT COALESCE(MAX(number), 0) + 1 FROM brief_versions WHERE project_id = ?), ?, ?)', pid, pid, body, req.user.email)
+  await run('INSERT INTO brief_approvals (project_id, number, body, created_by) VALUES (?, (SELECT COALESCE(MAX(number), 0) + 1 FROM brief_approvals WHERE project_id = ?), ?, ?)', pid, pid, body, req.user.email)
   res.status(201).json(await list(req))
 })
 
@@ -27,7 +27,7 @@ router.post('/:pid/review', async (req, res) => {
   if (!['Approved', 'Changes requested'].includes(status)) return res.status(400).json({ error: 'Invalid status' })
   if (status !== 'Approved' && !comment) return res.status(400).json({ error: 'Say what should change' })
   const pid = req.params.pid
-  const count = await run("UPDATE brief_versions SET status = ?, comment = ?, reviewed_by = ?, reviewed_at = now() WHERE id = ? AND project_id = ? AND status = 'Pending' AND number = (SELECT MAX(number) FROM brief_versions WHERE project_id = ?)", status, comment, req.user.email, Number(id) || 0, pid, pid)
+  const count = await run("UPDATE brief_approvals SET status = ?, comment = ?, reviewed_by = ?, reviewed_at = now() WHERE id = ? AND project_id = ? AND status = 'Pending' AND number = (SELECT MAX(number) FROM brief_approvals WHERE project_id = ?)", status, comment, req.user.email, Number(id) || 0, pid, pid)
   if (!count) return res.status(409).json({ error: 'This version can no longer be reviewed' })
   res.json(await list(req))
 })
