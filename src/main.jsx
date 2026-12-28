@@ -1,4 +1,5 @@
-﻿import AuthGate from './components/AuthGate'
+﻿import Team from './components/Team'
+import AuthGate from './components/AuthGate'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
@@ -9,7 +10,7 @@ import { ProjectProvider } from './context/ProjectContext'
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <AuthGate><ProjectProvider><App /></ProjectProvider></AuthGate>
+      <AuthGate><ProjectProvider><App /><Team /></ProjectProvider></AuthGate>
     </BrowserRouter>
   </StrictMode>,
 )

@@ -43,7 +43,7 @@ export const touch = (req, res, next) => {
 const router = Router()
 
 router.get('/', async (req, res) => {
-  const rows = await all('SELECT * FROM projects ORDER BY id DESC')
+  const rows = await all('SELECT * FROM projects WHERE owner_id::text = ? OR id IN (SELECT project_id FROM project_members WHERE user_id = ?) ORDER BY id DESC', req.user.id, req.user.id)
   res.json(await Promise.all(rows.map(async (p) => ({ ...p, ...(await summary(p)) }))))
 })
 
@@ -53,8 +53,8 @@ router.post('/', async (req, res) => {
   const description = String(req.body?.description ?? '').trim()
   const perspective = perspectives.includes(req.body?.perspective) ? req.body.perspective : 'Client'
   const { id } = await get(
-    `INSERT INTO projects (name, description, perspective, created_on, modified_on) VALUES (?, ?, ?, ${NOW}, ${NOW}) RETURNING id`,
-    name, description, perspective)
+    `INSERT INTO projects (name, description, perspective, owner_id, created_on, modified_on) VALUES (?, ?, ?, ?, ${NOW}, ${NOW}) RETURNING id`,
+    name, description, perspective, req.user.id)
   res.status(201).json(await one(id))
 })
 
