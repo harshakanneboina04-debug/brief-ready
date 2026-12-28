@@ -1,3 +1,4 @@
+import useLive from '../useLive'
 import { useEffect, useRef, useState } from 'react'
 
 export const card = 'space-y-2 rounded-2xl border border-slate-200 bg-white p-4'
@@ -15,6 +16,8 @@ export function useHub(project) {
   const latest = useRef(data)
   const loaded = useRef(false)
   const queue = useRef(Promise.resolve())
+  const writes = useRef(0)
+  const pending = useRef(0)
   const url = '/api/shared/' + project.id + '/state/hub'
   const [tasks, setTasks] = useState([])
   const [items, setItems] = useState([])
@@ -37,10 +40,13 @@ export function useHub(project) {
     latest.current = next
     setData(next)
     setNote('')
+    writes.current += 1
+    pending.current += 1
     queue.current = queue.current
       .then(() => fetch(url, { method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(next) }))
       .then((r) => { if (!r.ok) setNote('Could not save. If you added a large file, delete it.') })
       .catch(() => setNote('Could not save.'))
+      .finally(() => { pending.current -= 1 })
   }
   const change = async (path = '', method = 'GET', body, action) => {
     try {
@@ -56,6 +62,26 @@ export function useHub(project) {
     get('deliverables', setItems)
     get('requirements', setReqs)
   }, [])
+  useLive(async () => {
+    const read = async (path) => {
+      const res = await fetch(path, { cache: 'no-store' })
+      if (!res.ok) throw new Error()
+      return res.json()
+    }
+    for (const [name, set] of [['tasks', setTasks], ['deliverables', setItems], ['requirements', setReqs]]) {
+      const list = await read('/api/' + name + '/' + project.id)
+      if (Array.isArray(list)) set(list)
+    }
+    if (!loaded.current || pending.current) return
+    const seen = writes.current
+    const { value } = await read(url)
+    if (!value || seen !== writes.current) return
+    const next = { ...latest.current, ...JSON.parse(value) }
+    if (JSON.stringify(next) !== JSON.stringify(latest.current)) {
+      latest.current = next
+      setData(next)
+    }
+  })
   const all = [...tasks.map((t) => t.status === 'Done'), ...items.map((i) => !!i.done)]
   const done = all.filter(Boolean).length
   const percent = all.length ? Math.round((done / all.length) * 100) : 0

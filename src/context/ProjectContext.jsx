@@ -1,3 +1,4 @@
+import useLive from '../useLive'
 import { createContext, useContext, useEffect, useState } from 'react'
 
 const Ctx = createContext(null)
@@ -26,6 +27,7 @@ export function ProjectProvider({ children }) {
     return data
   }
   useEffect(() => { refresh() }, [])
+  useLive(refresh, 5000)
 
   const setActiveId = (id) => { localStorage.setItem('activeProject', String(id)); setId(id) }
   const createProject = async (data) => {

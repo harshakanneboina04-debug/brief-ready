@@ -1,3 +1,4 @@
+import useLive from '../useLive'
 import { useEffect, useState } from 'react'
 import { useProjects } from '../context/ProjectContext'
 
@@ -37,6 +38,10 @@ function Tracker({ project }) {
       .catch(() => setError('Request failed. Is the backend running?'))
     get(`/api/tasks/${project.id}/stage`).then(setLog).catch(() => {})
   }, [])
+  useLive(async () => {
+    setData(await Promise.all(['requirements', 'deliverables', 'tasks'].map((n) => get(`/api/${n}/${project.id}`))))
+    setLog(await get(`/api/tasks/${project.id}/stage`))
+  })
 
   const update = async () => {
     try {

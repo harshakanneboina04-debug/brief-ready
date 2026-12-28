@@ -1,3 +1,4 @@
+import useLive from '../useLive'
 import { useEffect, useState } from 'react'
 
 const box = 'rounded-2xl border border-slate-200 bg-white p-4'
@@ -72,6 +73,7 @@ export default function Workspace({ project, children }) {
     window.addEventListener('brief-changed', load)
     return () => window.removeEventListener('brief-changed', load)
   }, [])
+  useLive(load)
 
   const answer = async (key, value) => {
     const data = await api(`requirements/${project.id}/${key}`, { answer: value })

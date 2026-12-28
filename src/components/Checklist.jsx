@@ -1,3 +1,4 @@
+import useLive from '../useLive'
 import { useEffect, useState } from 'react'
 
 const box = 'rounded-xl border border-slate-300 bg-white px-3 py-1'
@@ -19,6 +20,7 @@ export default function Checklist({ project }) {
     } catch { setNote('Request failed. Try again.'); return false }
   }
   useEffect(() => { call() }, [])
+  useLive(() => (note === 'Generating...' ? null : call()))
 
   const add = async () => { if (title.trim() && await call('', 'POST', { title })) setTitle('') }
   const done = items.filter((i) => i.done).length

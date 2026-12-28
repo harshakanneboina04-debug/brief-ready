@@ -1,3 +1,4 @@
+import useLive from '../useLive'
 import { useEffect, useState } from 'react'
 import { useProjects } from '../context/ProjectContext'
 
@@ -32,6 +33,7 @@ function Board({ project }) {
     } catch { setError('Request failed. Is the backend running?'); return false }
   }
   useEffect(() => { request() }, [])
+  useLive(() => request())
 
   const upload = (e) => {
     const file = e.target.files[0]

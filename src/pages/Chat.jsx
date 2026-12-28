@@ -1,3 +1,4 @@
+import useLive from '../useLive'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Checklist from '../components/Checklist'
@@ -30,6 +31,7 @@ function ChatBox({ project }) {
   const json = (method, body) => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   const changed = () => window.dispatchEvent(new Event('brief-changed'))
   useEffect(() => { request().then(setMessages).catch(() => setError('Could not reach the backend.')) }, [])
+  useLive(() => (typing || edit ? null : request().then(setMessages)))
 
   const send = async (override) => {
     const message = typeof override === 'string' ? override : text

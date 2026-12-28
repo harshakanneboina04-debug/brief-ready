@@ -1,3 +1,4 @@
+import useLive from '../useLive'
 import { useEffect, useState } from 'react'
 import { useProjects } from '../context/ProjectContext'
 
@@ -20,6 +21,7 @@ function Checklist({ project }) {
     } catch { setError('Request failed. Is the backend running?'); return false }
   }
   useEffect(() => { request() }, [])
+  useLive(() => request())
 
   const add = async () => {
     if (title.trim() && await request('', 'POST', { title })) setTitle('')
@@ -43,8 +45,8 @@ function Checklist({ project }) {
       {items.map((i) => (
         <div key={i.id} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
           <input type="checkbox" checked={!!i.done} onChange={(e) => request('/' + i.id, 'PUT', { done: e.target.checked })} />
-          <input className={`flex-1 ${i.done ? 'text-slate-400 line-through' : ''}`} defaultValue={i.title}
-            onBlur={(e) => request('/' + i.id, 'PUT', { title: e.target.value })} />
+          <input className={`flex-1 ${i.done ? 'text-slate-400 line-through' : ''}`} key={i.title} defaultValue={i.title}
+            onBlur={(e) => e.target.value !== i.title && request('/' + i.id, 'PUT', { title: e.target.value })} />
           {i.suggested ? <button className="text-sm text-amber-600" onClick={() => request('/' + i.id, 'PUT', { suggested: 0 })}>Suggested: confirm</button> : <span className="text-sm text-green-600">Confirmed</span>} <button className="text-sm text-red-600" onClick={() => request('/' + i.id, 'DELETE')}>Delete</button>
         </div>
       ))}
