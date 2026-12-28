@@ -33,25 +33,22 @@ export default function BriefVersions({ project, text }) {
   const btn = 'rounded-lg bg-teal-600 px-3 py-1 text-sm text-white disabled:opacity-50'
   return (
     <div className="space-y-2 border-t border-slate-200 pt-3 text-sm">
-      <p className="font-semibold">Versions and client approval</p>
+      <p className="font-semibold">Contradiction check</p>
       <div className="flex flex-wrap gap-2">
-        {['Owner', 'Developer'].includes(data.role) && <button className={btn} disabled={busy || !text} onClick={save}>Save as new version</button>}
         {data.role && data.role !== 'Viewer' && <button className={btn} disabled={busy || !text} onClick={check}>Check for contradictions</button>}
       </div>
       {busy && <p>Please wait...</p>}
       {note && <p className="text-amber-600">{note}</p>}
       {found && !found.length && <p className="text-teal-700">The AI found no contradictions. Please still read the brief.</p>}
       {found?.map((f, i) => <div key={i} className="rounded-lg border border-amber-300 p-2"><p>"{f.first}" conflicts with "{f.second}"</p><p className="font-semibold">{f.question}</p></div>)}
-      {!latest && <p>No versions saved yet.</p>}
-      {latest && text && latest.body !== text.trim() && <p className="text-amber-600">The brief has changed since version {latest.number}.</p>}
-      {data.versions.map((v) => (
+      {[].map((v) => (
         <details key={v.id} className="rounded-lg border border-slate-200 p-2">
           <summary>Version {v.number}: {v.status} ({new Date(v.created_at).toLocaleString()})</summary>
           {v.reviewed_by && <p>Reviewed by {v.reviewed_by}{v.comment && ': ' + v.comment}</p>}
           <pre className="whitespace-pre-wrap">{v.body}</pre>
         </details>
       ))}
-      {data.role === 'Client' && latest?.status === 'Pending' && (
+      {false && latest?.status === 'Pending' && (
         <div className="space-y-2">
           <p>Open version {latest.number} above, read it, then respond.</p>
           <input className="w-full rounded-lg border border-slate-300 px-2 py-1" placeholder="Comment (needed to request changes)" value={comment} onChange={(e) => setComment(e.target.value)} />
