@@ -1,3 +1,4 @@
+import CompareVersions from './CompareVersions'
 import { useEffect, useState } from 'react'
 import useLive from '../useLive'
 
@@ -44,6 +45,7 @@ export default function BriefVersions({ project, text }) {
       {found?.map((f, i) => <div key={i} className="rounded-lg border border-amber-300 p-2"><p>"{f.first}" conflicts with "{f.second}"</p><p className="font-semibold">{f.question}</p></div>)}
       {!latest && <p>No versions saved yet.</p>}
       {latest && text && latest.body !== text.trim() && <p className="text-amber-600">The brief has changed since version {latest.number}.</p>}
+      <CompareVersions versions={data.versions} />
       {data.versions.map((v) => (
         <details key={v.id} className="rounded-lg border border-slate-200 p-2">
           <summary>Version {v.number}: {v.status} ({new Date(v.created_at).toLocaleString()})</summary>
