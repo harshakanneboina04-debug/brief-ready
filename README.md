@@ -42,7 +42,7 @@ npm install
 npm install --prefix server
 ```
 
-Create a Supabase project. The table setup script is not in this repository yet.
+Create a Supabase project. Then run schema.sql in its SQL Editor.
 
 Create `.env` in the main folder with your values:
 ```
@@ -67,3 +67,4 @@ Start the website in a second terminal, from the main folder:
 npm run dev
 ```
 Open http://localhost:5173
+
