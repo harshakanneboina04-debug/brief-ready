@@ -1,4 +1,4 @@
-﻿# 
+# 
 
 \# Brief-Ready (Team AI67)
 
@@ -22,6 +22,7 @@ Brief-Ready turns vague client requests into clear project briefs.
 
 \- Updates refresh automatically every few seconds
 
+\- Brief versions with client approval
 
 \- AI check for contradictions
 
